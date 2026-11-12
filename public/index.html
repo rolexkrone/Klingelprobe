@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17212B">
+<meta name="robots" content="noindex">
+<title>Klingelprobe – Üben, bevor die Tür aufgeht</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="kopf">
+  <div class="kopf-innen">
+    <a class="marke" href="#" id="zur-auswahl" aria-label="Klingelprobe – zur Auswahl">
+      <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="20" height="26" rx="4"/><circle cx="16" cy="19" r="4.5" fill="#F0A63A"/><line x1="11" y1="9" x2="21" y2="9"/></svg>
+      <span>Klingelprobe</span>
+    </a>
+    <button class="schalter" id="ton" type="button" aria-pressed="true">Stimme an</button>
+  </div>
+</header>
+
+<main>
+  <!-- 1. Zugang -->
+  <section id="s-zugang" class="seite" hidden>
+    <h1>Üben, bevor die Tür aufgeht.</h1>
+    <p class="lead">Dein Trainingspartner für Haustürgespräche zu Photovoltaik, Speicher und Wärmepumpe.</p>
+    <form id="f-zugang" class="karte">
+      <label for="code">Zugangscode</label>
+      <input id="code" name="code" type="password" autocomplete="current-password" required>
+      <button class="knopf haupt" type="submit">Los geht's</button>
+      <p class="fehler" id="zugang-fehler" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <!-- 2. Auswahl -->
+  <section id="s-auswahl" class="seite" hidden>
+    <h1>Bei wem klingelst du?</h1>
+    <div id="personas" class="raster"></div>
+    <fieldset class="stufen">
+      <legend>Schwierigkeit</legend>
+      <label><input type="radio" name="stufe" value="leicht"> Leicht</label>
+      <label><input type="radio" name="stufe" value="mittel" checked> Mittel</label>
+      <label><input type="radio" name="stufe" value="schwer"> Schwer</label>
+    </fieldset>
+    <p class="hinweis" id="sprach-hinweis"></p>
+  </section>
+
+  <!-- 3. Gespräch -->
+  <section id="s-gespraech" class="seite" hidden>
+    <div class="gegenueber">
+      <div class="avatar" id="g-avatar" aria-hidden="true"></div>
+      <div>
+        <h1 class="klein" id="g-name"></h1>
+        <p class="unter" id="g-kurz"></p>
+      </div>
+      <button class="knopf leise" id="beenden" type="button">Beenden &amp; auswerten</button>
+    </div>
+    <ol class="verlauf" id="verlauf" aria-live="polite"></ol>
+    <p class="tippt" id="tippt" hidden><span></span><span></span><span></span> <em id="tippt-text">überlegt …</em></p>
+    <form id="f-eingabe" class="eingabe">
+      <button class="mikro" id="mikro" type="button" aria-label="Sprechen" aria-pressed="false">
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/></svg>
+      </button>
+      <label for="text" class="unsichtbar">Was sagst du?</label>
+      <textarea id="text" rows="1" placeholder="Was sagst du?" maxlength="1200"></textarea>
+      <button class="knopf haupt" id="senden" type="submit">Sagen</button>
+    </form>
+    <p class="fehler" id="g-fehler" role="alert" hidden></p>
+  </section>
+
+  <!-- 4. Auswertung -->
+  <section id="s-auswertung" class="seite" hidden>
+    <div id="a-laden" class="laden">
+      <p class="tippt"><span></span><span></span><span></span></p>
+      <p>Dein Gespräch wird ausgewertet …</p>
+    </div>
+    <div id="a-inhalt" hidden>
+      <div class="ergebnis-kopf">
+        <div class="punkte"><span id="a-punkte">0</span><small>/100</small></div>
+        <div>
+          <p class="pille" id="a-ergebnis"></p>
+          <h1 class="klein" id="a-titel"></h1>
+        </div>
+      </div>
+      <ol class="phasen" id="a-phasen"></ol>
+      <div class="karte"><h2>Das lief gut</h2><p id="a-gut"></p></div>
+      <div class="karte" id="a-verloren-box"><h2>Hier wurde es eng</h2><p id="a-verloren"></p></div>
+      <div class="karte"><h2>So klingt es besser</h2><ul id="a-besser" class="besser"></ul></div>
+      <details class="karte"><summary>Mitschrift ansehen</summary><ol class="verlauf mitschrift" id="a-mitschrift"></ol></details>
+      <div class="knoepfe">
+        <button class="knopf haupt" id="nochmal" type="button">Nochmal üben</button>
+        <button class="knopf" id="anderer" type="button">Anderer Kunde</button>
+      </div>
+    </div>
+    <p class="fehler" id="a-fehler" role="alert" hidden></p>
+  </section>
+</main>
+
+<footer class="fuss">
+  <p>Pilotversion für interne Tests. Die Spracherkennung läuft über deinen Browser (bei Chrome über Google), die Gespräche über die Claude-API. Bitte keine echten Kundendaten eingeben.</p>
+</footer>
+
+<script src="app.js" type="module"></script>
+</body>
+</html>
