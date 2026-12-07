@@ -1,6 +1,6 @@
 import { PERSONAS, systemPromptAuswertung } from "../../lib/personas.js";
 import {
-  GRENZEN, STANDARD_MODELLE, json, fehler, zugangPruefen, verlaufPruefen, alsMitschrift, claudeWerkzeug, auswertungPruefen,
+  GRENZEN, STANDARD_MODELLE, json, fehler, zugangPruefen, verlaufPruefen, alsMitschrift, claudeJson, auswertungPruefen,
 } from "../../lib/api.js";
 
 // POST /api/evaluate – Auswertung eines beendeten Gesprächs.
@@ -30,7 +30,7 @@ export async function onRequestPost({ request, env }) {
 
   let roh;
   try {
-    roh = await claudeWerkzeug(env, {
+    roh = await claudeJson(env, {
       model: env.EVAL_MODEL || STANDARD_MODELLE.auswertung,
       system: systemPromptAuswertung(persona),
       messages: [{
@@ -38,7 +38,7 @@ export async function onRequestPost({ request, env }) {
         content: `Mitschrift des Übungsgesprächs:\n\n${alsMitschrift(eingabe.verlauf, persona.name)}\n\nAusgang: ${ausgang}`,
       }],
       max_tokens: GRENZEN.maxTokensAuswertung,
-      werkzeug: AUSWERTUNG_WERKZEUG,
+      schema: AUSWERTUNG_SCHEMA,
     });
   } catch (e) {
     console.log("Auswertung fehlgeschlagen:", e.message);
@@ -49,30 +49,28 @@ export async function onRequestPost({ request, env }) {
   return json(auswertungPruefen(roh));
 }
 
-const AUSWERTUNG_WERKZEUG = {
-  name: "auswertung_speichern",
-  description: "Speichert die Auswertung des Übungsgesprächs.",
-  input_schema: {
-    type: "object",
-    properties: {
-      punkte: { type: "integer", description: "Gesamtpunktzahl 0 bis 100" },
-      ergebnis: { type: "string", enum: ["Termin vereinbart", "Tür zu", "offen"] },
-      phasen: {
-        type: "array",
-        items: {
-          type: "object",
-          properties: {
-            name: { type: "string" },
-            punkte: { type: "integer", description: "0 bis 5" },
-            kommentar: { type: "string", description: "ein Satz" },
-          },
-          required: ["name", "punkte", "kommentar"],
+const AUSWERTUNG_SCHEMA = {
+  type: "object",
+  properties: {
+    punkte: { type: "integer", description: "Gesamtpunktzahl 0 bis 100" },
+    ergebnis: { type: "string", enum: ["Termin vereinbart", "Tür zu", "offen"] },
+    phasen: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          name: { type: "string" },
+          punkte: { type: "integer", description: "0 bis 5" },
+          kommentar: { type: "string", description: "ein Satz" },
         },
+        required: ["name", "punkte", "kommentar"],
+        additionalProperties: false,
       },
-      gut: { type: "string", description: "zwei Sätze, was gut lief, mit Zitat" },
-      verlorenAn: { type: "string", description: "ein Satz, wo der Kunde zugemacht hat oder hätte zumachen können; leer, wenn es keine Stelle gab" },
-      besser: { type: "array", items: { type: "string" }, description: "drei konkrete bessere Sätze" },
     },
-    required: ["punkte", "ergebnis", "phasen", "gut", "verlorenAn", "besser"],
+    gut: { type: "string", description: "zwei Sätze, was gut lief, mit Zitat" },
+    verlorenAn: { type: "string", description: "ein Satz, wo der Kunde zugemacht hat oder hätte zumachen können; leer, wenn es keine Stelle gab" },
+    besser: { type: "array", items: { type: "string" }, description: "drei konkrete bessere Sätze" },
   },
+  required: ["punkte", "ergebnis", "phasen", "gut", "verlorenAn", "besser"],
+  additionalProperties: false,
 };

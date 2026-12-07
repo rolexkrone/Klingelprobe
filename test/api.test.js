@@ -16,8 +16,8 @@ beforeEach(() => {
   globalThis.fetch = async (url, init) => {
     letzteAnfrage = { url, ...init, body: JSON.parse(init.body) };
     const b = letzteAnfrage.body;
-    if (b.tools && werkzeugAntwort) {
-      return new Response(JSON.stringify({ content: [{ type: "tool_use", id: "t1", name: b.tools[0].name, input: werkzeugAntwort }], stop_reason: "tool_use" }), { status: 200 });
+    if (b.output_config && werkzeugAntwort) {
+      return new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify(werkzeugAntwort) }], stop_reason: "end_turn" }), { status: 200 });
     }
     return new Response(JSON.stringify({ content: [{ type: "text", text: naechsteAntwort }] }), { status: 200 });
   };
@@ -88,7 +88,7 @@ test("ungültige Verläufe werden abgelehnt", async () => {
   assert.equal(letzteAnfrage, null);
 });
 
-test("Auswertung: Werkzeugaufruf wird erzwungen und gelesen", async () => {
+test("Auswertung: festes JSON-Schema wird angefordert und gelesen", async () => {
   werkzeugAntwort = {
     punkte: 64, ergebnis: "Termin vereinbart",
     phasen: [{ name: "Einstieg", punkte: 4, kommentar: 'Er sagte "Grüß Gott" – freundlich.' }],
@@ -99,8 +99,9 @@ test("Auswertung: Werkzeugaufruf wird erzwungen und gelesen", async () => {
   const a = await r.json();
   assert.equal(a.punkte, 64);
   assert.match(a.gut, /"geraden"/);
-  assert.equal(letzteAnfrage.body.tool_choice.name, "auswertung_speichern");
-  assert.equal(letzteAnfrage.body.tools[0].input_schema.required.includes("phasen"), true);
+  assert.equal(letzteAnfrage.body.tool_choice, undefined);
+  assert.equal(letzteAnfrage.body.output_config.format.type, "json_schema");
+  assert.equal(letzteAnfrage.body.output_config.format.schema.required.includes("phasen"), true);
   werkzeugAntwort = null;
 });
 
