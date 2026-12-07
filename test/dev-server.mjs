@@ -44,6 +44,9 @@ if (!echt) {
         })
       : saetze[Math.min(runde++, saetze.length - 1)];
     await new Promise((r) => setTimeout(r, 400));
+    if (body.tools) {
+      return new Response(JSON.stringify({ content: [{ type: "tool_use", id: "t1", name: body.tools[0].name, input: JSON.parse(text) }] }), { status: 200 });
+    }
     return new Response(JSON.stringify({ content: [{ type: "text", text }] }), { status: 200 });
   };
 }

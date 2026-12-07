@@ -9,11 +9,16 @@ import { PERSONAS, systemPromptGespraech } from "../lib/personas.js";
 const env = { ANTHROPIC_API_KEY: "test-key", ACCESS_CODE: "tuer123" };
 let letzteAnfrage = null;
 let naechsteAntwort = "Hm. Und was wollen's jetzt genau?";
+let werkzeugAntwort = null;
 
 beforeEach(() => {
   letzteAnfrage = null;
   globalThis.fetch = async (url, init) => {
     letzteAnfrage = { url, ...init, body: JSON.parse(init.body) };
+    const b = letzteAnfrage.body;
+    if (b.tools && werkzeugAntwort) {
+      return new Response(JSON.stringify({ content: [{ type: "tool_use", id: "t1", name: b.tools[0].name, input: werkzeugAntwort }], stop_reason: "tool_use" }), { status: 200 });
+    }
     return new Response(JSON.stringify({ content: [{ type: "text", text: naechsteAntwort }] }), { status: 200 });
   };
 });
@@ -83,7 +88,23 @@ test("ungültige Verläufe werden abgelehnt", async () => {
   assert.equal(letzteAnfrage, null);
 });
 
-test("Auswertung: JSON wird gelesen und begrenzt", async () => {
+test("Auswertung: Werkzeugaufruf wird erzwungen und gelesen", async () => {
+  werkzeugAntwort = {
+    punkte: 64, ergebnis: "Termin vereinbart",
+    phasen: [{ name: "Einstieg", punkte: 4, kommentar: 'Er sagte "Grüß Gott" – freundlich.' }],
+    gut: 'Zitat mit "geraden" Anführungszeichen geht jetzt.', verlorenAn: "", besser: ["a", "b", "c"],
+  };
+  const r = await evaluate({ request: anfrage({ persona: "kraemer", verlauf, ende: "termin" }), env });
+  assert.equal(r.status, 200);
+  const a = await r.json();
+  assert.equal(a.punkte, 64);
+  assert.match(a.gut, /"geraden"/);
+  assert.equal(letzteAnfrage.body.tool_choice.name, "auswertung_speichern");
+  assert.equal(letzteAnfrage.body.tools[0].input_schema.required.includes("phasen"), true);
+  werkzeugAntwort = null;
+});
+
+test("Auswertung: JSON als Text wird notfalls gelesen und begrenzt", async () => {
   naechsteAntwort = 'Hier die Auswertung:\n{"punkte": 140, "ergebnis": "Tür zu", "phasen": [{"name":"Einstieg","punkte":9,"kommentar":"Kurz und freundlich."}], "gut": "Name genannt.", "verlorenAn": "", "besser": ["a","b","c","d"]}';
   const r = await evaluate({ request: anfrage({ persona: "schulz", verlauf, ende: "tuer_zu" }), env });
   assert.equal(r.status, 200);
