@@ -49,32 +49,56 @@ const kannSprechen = "speechSynthesis" in window;
 let erkennung = null;
 let hoertZu = false;
 
-function stimmeFinden(art) {
-  if (!kannSprechen) return null;
-  const deutsch = speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith("de"));
-  if (deutsch.length === 0) return null;
-  const weiblich = /(female|frau|anna|petra|helena|katja|hedda|marlene|vicki|sabine|amala|seraphina|louisa|elke)/i;
-  const maennlich = /(male|mann|markus|yannick|conrad|stefan|hans|killian|florian|bernd|jonas|ralf|viktor)/i;
-  const passend = deutsch.find((v) => (art === "female" ? weiblich : maennlich).test(v.name) && !(art === "female" ? /\bmale\b/i : /female/i).test(v.name));
-  return passend || deutsch[0];
+let stimmen = [];
+function stimmenLaden() { if (kannSprechen) stimmen = speechSynthesis.getVoices(); }
+if (kannSprechen) {
+  stimmenLaden();
+  speechSynthesis.addEventListener?.("voiceschanged", stimmenLaden);
 }
 
-function sprich(text) {
+function stimmeFinden(art) {
+  if (!kannSprechen) return null;
+  if (stimmen.length === 0) stimmenLaden();
+  const deutsch = stimmen.filter((v) => v.lang && v.lang.replace("_", "-").toLowerCase().startsWith("de"));
+  if (deutsch.length === 0) return null;
+  // Stimmen auf dem Gerät zuerst: Online-Stimmen fallen auf Handys gern aus.
+  const sortiert = [...deutsch].sort((a, b) => Number(b.localService) - Number(a.localService));
+  const weiblich = /(female|frau|anna|petra|helena|katja|hedda|marlene|vicki|sabine|amala|seraphina|louisa|elke)/i;
+  const maennlich = /(male|mann|markus|yannick|conrad|stefan|hans|killian|florian|bernd|jonas|ralf|viktor)/i;
+  const passend = sortiert.find((v) => (art === "female" ? weiblich : maennlich).test(v.name) && !(art === "female" ? /\bmale\b/i : /female/i).test(v.name));
+  return passend || sortiert[0];
+}
+
+// Bricht laufende Sprachausgabe ab, aber nur wenn wirklich etwas läuft:
+// Chrome auf Android verschluckt sonst den nächsten Satz direkt nach cancel().
+function leise() {
+  if (kannSprechen && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+}
+
+let aktuellerSatz = null; // Verweis halten, sonst räumt Chrome den Satz vor dem Ende weg
+function sprich(text, erzwingen = false) {
   return new Promise((fertig) => {
-    if (!zustand.ton || !kannSprechen) return fertig();
+    if ((!zustand.ton && !erzwingen) || !kannSprechen) return fertig();
     const nurGesprochen = text.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
     if (!nurGesprochen) return fertig();
-    speechSynthesis.cancel();
+    const warLaut = speechSynthesis.speaking || speechSynthesis.pending;
+    leise();
     const satz = new SpeechSynthesisUtterance(nurGesprochen);
     satz.lang = "de-DE";
     const art = zustand.persona?.stimme || "male";
     const stimme = stimmeFinden(art);
     if (stimme) satz.voice = stimme;
     satz.pitch = art === "female" ? 1.1 : 0.85;
-    satz.rate = zustand.persona?.id === "huber" ? 0.92 : 1.02;
-    satz.onend = fertig;
-    satz.onerror = fertig;
-    speechSynthesis.speak(satz);
+    satz.rate = zustand.persona?.id === "huber" ? 0.92 : 1.0;
+    aktuellerSatz = satz;
+    let erledigt = false;
+    const ende = () => { if (!erledigt) { erledigt = true; clearTimeout(notbremse); fertig(); } };
+    // Falls das Gerät kein Ende meldet, nicht ewig warten (ca. 90 ms pro Zeichen, mindestens 3 s).
+    const notbremse = setTimeout(ende, Math.max(3000, nurGesprochen.length * 90));
+    satz.onend = ende;
+    satz.onerror = ende;
+    const los = () => { speechSynthesis.resume(); speechSynthesis.speak(satz); };
+    if (warLaut) setTimeout(los, 150); else los();
   });
 }
 
@@ -118,7 +142,7 @@ function mikroBereit() {
   knopf.addEventListener("click", () => {
     if (hoertZu) { erkennung.stop(); return; }
     if (zustand.wartet || zustand.ende) return;
-    if (kannSprechen) speechSynthesis.cancel();
+    leise();
     $("text").value = "";
     versteckeFehler("g-fehler");
     try { erkennung.start(); } catch { /* läuft schon */ }
@@ -143,6 +167,15 @@ function blase(liste, rolle, text) {
     } else {
       li.append(document.createTextNode(teil));
     }
+  }
+  if (rolle === "kunde" && liste.id === "verlauf" && kannSprechen) {
+    const knopf = document.createElement("button");
+    knopf.type = "button";
+    knopf.className = "anhoeren";
+    knopf.setAttribute("aria-label", "Nochmal anhören");
+    knopf.textContent = "▶ anhören";
+    knopf.addEventListener("click", () => sprich(text, true));
+    li.append(knopf);
   }
   liste.append(li);
   return li;
@@ -255,7 +288,7 @@ $("zur-auswahl").addEventListener("click", (e) => {
 
 // ---------- Gespräch ----------
 function stopAlles() {
-  if (kannSprechen) speechSynthesis.cancel();
+  leise();
   if (erkennung && hoertZu) erkennung.abort();
 }
 
@@ -287,7 +320,7 @@ async function senden() {
   const text = $("text").value.trim();
   if (!text || zustand.wartet || zustand.ende) return;
   versteckeFehler("g-fehler");
-  if (kannSprechen) speechSynthesis.cancel();
+  leise();
 
   zustand.verlauf.push({ rolle: "verkaeufer", text });
   blase($("verlauf"), "verkaeufer", text);
@@ -418,7 +451,7 @@ function tonAnzeigen() {
 $("ton").addEventListener("click", () => {
   zustand.ton = !zustand.ton;
   schreiben("kp-ton", zustand.ton ? "an" : "aus");
-  if (!zustand.ton && kannSprechen) speechSynthesis.cancel();
+  if (!zustand.ton) leise();
   tonAnzeigen();
 });
 if (!kannSprechen) $("ton").hidden = true;
@@ -426,7 +459,6 @@ if (!kannSprechen) $("ton").hidden = true;
 // ---------- Start ----------
 tonAnzeigen();
 mikroBereit();
-if (kannSprechen) speechSynthesis.getVoices(); // lädt die Stimmenliste vor
 (async () => {
   if (zustand.code) {
     try { await anmelden(zustand.code); return; } catch { loeschen("kp-code"); }
