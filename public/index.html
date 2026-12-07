@@ -39,7 +39,11 @@
   <!-- 2. Auswahl -->
   <section id="s-auswahl" class="seite" hidden>
     <h1>Bei wem klingelst du?</h1>
-    <div id="personas" class="raster"></div>
+    <button class="zufall" id="zufall" type="button">
+      <strong>Zufälliger Kunde</strong>
+      <span>Rot, Blau, Gelb oder Grün? Erkenne den Typ an der Tür – die Auflösung kommt in der Auswertung.</span>
+    </button>
+    <div id="personas" class="gruppen"></div>
     <fieldset class="stufen">
       <legend>Schwierigkeit</legend>
       <label><input type="radio" name="stufe" value="leicht"> Leicht</label>
@@ -86,6 +90,7 @@
           <h1 class="klein" id="a-titel"></h1>
         </div>
       </div>
+      <div class="karte typ-karte" id="a-typ" hidden><h2><span class="typpunkt" id="a-typ-punkt" aria-hidden="true"></span><span id="a-typ-titel"></span></h2><p id="a-typ-text"></p></div>
       <ol class="phasen" id="a-phasen"></ol>
       <div class="karte"><h2>Das lief gut</h2><p id="a-gut"></p></div>
       <div class="karte" id="a-verloren-box"><h2>Hier wurde es eng</h2><p id="a-verloren"></p></div>

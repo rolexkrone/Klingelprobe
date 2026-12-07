@@ -112,9 +112,11 @@ test("Fehler der Claude-API kommt verständlich an", async () => {
 
 test("Personenliste verrät keine verdeckten Profile", async () => {
   const r = await personas({ request: new Request("https://x/api/personas", { headers: { "x-access-code": "tuer123" } }), env });
-  const { personas: liste } = await r.json();
-  assert.equal(liste.length, 3);
-  for (const p of liste) assert.equal(p.profil, undefined);
+  const { personas: liste, typen } = await r.json();
+  assert.equal(liste.length, 15);
+  assert.deepEqual(typen.map((t) => t.id), ["rot", "blau", "gelb", "gruen"]);
+  for (const t of typen) assert.equal(liste.filter((p) => p.typ === t.id).length, 3);
+  for (const p of liste) { assert.equal(p.profil, undefined); assert.equal(p.lage, undefined); }
 });
 
 test("jede Persona erzeugt einen vollständigen Systemprompt", () => {
@@ -123,4 +125,15 @@ test("jede Persona erzeugt einen vollständigen Systemprompt", () => {
     assert.match(s, /\[TERMIN\]/);
     assert.ok(s.length < 12000);
   }
+});
+
+test("Kundentypen: Verhalten im Gespräch und eigene Phase in der Auswertung", async () => {
+  const { PERSONAS: alle, systemPromptAuswertung } = await import("../lib/personas.js");
+  for (const [id, typWort] of [["kraemer", "ROTER"], ["seidl", "BLAUER"], ["brandl", "GELBER"], ["schmid", "GRÜNER"]]) {
+    assert.match(systemPromptGespraech(alle[id], "mittel"), new RegExp(typWort));
+    const a = systemPromptAuswertung(alle[id]);
+    assert.match(a, /Auf den Typ eingestellt/);
+    assert.match(a, /Das verliert diesen Typ/);
+  }
+  assert.doesNotMatch(systemPromptAuswertung(alle.huber), /Auf den Typ eingestellt/);
 });

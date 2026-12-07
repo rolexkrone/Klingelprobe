@@ -6,6 +6,8 @@ const $ = (id) => document.getElementById(id);
 const zustand = {
   code: lesen("kp-code") || "",
   personas: [],
+  typen: [],
+  blind: false,       // Zufallskunde: Typ wird erst in der Auswertung verraten
   persona: null,
   stufe: "mittel",
   verlauf: [],        // [{rolle:"kunde"|"verkaeufer", text}]
@@ -169,8 +171,9 @@ function warten(an, text = "überlegt …") {
 // ---------- Zugang ----------
 async function anmelden(code) {
   zustand.code = code;
-  const { personas } = await api("/api/personas");
+  const { personas, typen } = await api("/api/personas");
   zustand.personas = personas;
+  zustand.typen = typen || [];
   schreiben("kp-code", code);
   auswahlAufbauen();
   zeige("s-auswahl");
@@ -191,25 +194,55 @@ $("f-zugang").addEventListener("submit", async (e) => {
 });
 
 // ---------- Auswahl ----------
+function personaKarte(p) {
+  const k = document.createElement("button");
+  k.type = "button";
+  k.className = "persona";
+  const titel = document.createElement("strong"); titel.textContent = `${p.name}, ${p.alter}`;
+  const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = p.kurz;
+  const text = document.createElement("p"); text.textContent = p.beschreibung;
+  const los = document.createElement("span"); los.className = "los"; los.textContent = "Klingeln →";
+  k.append(titel, tag, text, los);
+  k.addEventListener("click", () => gespraechStarten(p, false));
+  return k;
+}
+
+function gruppe(titelText, untertitel, typId, personas) {
+  const box = document.createElement("section");
+  box.className = "gruppe";
+  const kopf = document.createElement("div"); kopf.className = "gruppe-kopf";
+  const h = document.createElement("h2");
+  if (typId) { const punkt = document.createElement("span"); punkt.className = `typpunkt typ-${typId}`; punkt.setAttribute("aria-hidden", "true"); h.append(punkt); }
+  h.append(document.createTextNode(titelText));
+  const u = document.createElement("p"); u.className = "unter"; u.textContent = untertitel;
+  kopf.append(h, u);
+  const raster = document.createElement("div"); raster.className = "raster";
+  for (const p of personas) raster.append(personaKarte(p));
+  box.append(kopf, raster);
+  return box;
+}
+
 function auswahlAufbauen() {
-  const raster = $("personas");
-  raster.replaceChildren();
-  for (const p of zustand.personas) {
-    const k = document.createElement("button");
-    k.type = "button";
-    k.className = "persona";
-    const titel = document.createElement("strong"); titel.textContent = `${p.name}, ${p.alter}`;
-    const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = p.kurz;
-    const text = document.createElement("p"); text.textContent = p.beschreibung;
-    const los = document.createElement("span"); los.className = "los"; los.textContent = "Klingeln →";
-    k.append(titel, tag, text, los);
-    k.addEventListener("click", () => gespraechStarten(p));
-    raster.append(k);
+  const ziel = $("personas");
+  ziel.replaceChildren();
+  for (const t of zustand.typen) {
+    const liste = zustand.personas.filter((p) => p.typ === t.id);
+    if (liste.length) ziel.append(gruppe(`Typ ${t.name}`, t.profil, t.id, liste));
   }
+  const klassiker = zustand.personas.filter((p) => !p.typ);
+  if (klassiker.length) ziel.append(gruppe("Einwand-Klassiker", "Typische Einwände aus der Praxis: zu alt, Heizungsgesetz, schon drei Angebote.", null, klassiker));
   $("sprach-hinweis").textContent = Erkennung
     ? "Tipp: Tippe aufs Mikrofon, sprich deinen Satz – er wird automatisch gesendet. Tippen geht immer auch."
     : "Spracheingabe gibt es in diesem Browser nicht (z. B. Safari/iPhone). Du kannst tippen und hörst die Antworten trotzdem. Zum Sprechen: Chrome oder Edge.";
 }
+
+$("zufall").addEventListener("click", () => {
+  const mitTyp = zustand.personas.filter((p) => p.typ);
+  if (mitTyp.length === 0) return;
+  gespraechStarten(mitTyp[Math.floor(Math.random() * mitTyp.length)], true);
+});
+
+function typVon(persona) { return zustand.typen.find((t) => t.id === persona.typ) || null; }
 
 document.querySelectorAll('input[name="stufe"]').forEach((r) => r.addEventListener("change", () => { zustand.stufe = r.value; }));
 
@@ -226,15 +259,21 @@ function stopAlles() {
   if (erkennung && hoertZu) erkennung.abort();
 }
 
-async function gespraechStarten(persona) {
+async function gespraechStarten(persona, blind = false) {
   stopAlles();
   zustand.persona = persona;
+  zustand.blind = blind && Boolean(persona.typ);
   zustand.verlauf = [{ rolle: "kunde", text: persona.eroeffnung }];
   zustand.ende = null;
   $("verlauf").replaceChildren();
   $("g-name").textContent = `${persona.name}, ${persona.alter}`;
-  $("g-kurz").textContent = `${persona.kurz} · ${{ leicht: "Leicht", mittel: "Mittel", schwer: "Schwer" }[zustand.stufe]}`;
+  const stufe = { leicht: "Leicht", mittel: "Mittel", schwer: "Schwer" }[zustand.stufe];
+  const typ = typVon(persona);
+  $("g-kurz").textContent = zustand.blind
+    ? `Typ unbekannt – erkenne ihn · ${stufe}`
+    : [typ ? `Typ ${typ.name}` : null, persona.kurz, stufe].filter(Boolean).join(" · ");
   $("g-avatar").textContent = initialen(persona.name);
+  $("g-avatar").className = "avatar" + (typ && !zustand.blind ? ` typ-${typ.id}` : "");
   versteckeFehler("g-fehler");
   $("text").value = "";
   zeige("s-gespraech");
@@ -330,6 +369,13 @@ function auswertungZeigen(a) {
   pille.textContent = a.ergebnis;
   pille.className = "pille" + (/termin/i.test(a.ergebnis) ? " termin" : /tür/i.test(a.ergebnis) ? " tuer" : "");
   $("a-titel").textContent = `Gespräch mit ${zustand.persona.name.replace(/^Herr /, "Herrn ")}`;
+  const typ = typVon(zustand.persona);
+  $("a-typ").hidden = !typ;
+  if (typ) {
+    $("a-typ-titel").textContent = zustand.blind ? `Auflösung: Das war Typ ${typ.name}` : `Kundentyp ${typ.name}`;
+    $("a-typ-text").textContent = typ.profil;
+    $("a-typ-punkt").className = `typpunkt typ-${typ.id}`;
+  }
 
   const phasen = $("a-phasen");
   phasen.replaceChildren();
@@ -361,7 +407,7 @@ function auswertungZeigen(a) {
   for (const n of zustand.verlauf) blase(mitschrift, n.rolle, n.text);
 }
 
-$("nochmal").addEventListener("click", () => gespraechStarten(zustand.persona));
+$("nochmal").addEventListener("click", () => gespraechStarten(zustand.persona, false));
 $("anderer").addEventListener("click", () => zeige("s-auswahl"));
 
 // ---------- Ton an/aus ----------

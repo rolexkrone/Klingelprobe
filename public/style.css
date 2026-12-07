@@ -81,6 +81,26 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .stufen label { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1.5px solid var(--linie); border-radius: 999px; padding: 0 16px; min-height: 44px; cursor: pointer; }
 .stufen label:has(input:checked) { border-color: var(--navy); background: var(--papier-2); font-weight: 600; }
 
+.gruppen { display: flex; flex-direction: column; gap: 28px; }
+.gruppe { display: flex; flex-direction: column; gap: 12px; }
+.gruppe-kopf h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; margin: 0; }
+.typpunkt { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex: none; background: var(--text-3); }
+.typ-rot { --typ: #C62828; }
+.typ-blau { --typ: #1F4FA3; }
+.typ-gelb { --typ: #D9930D; }
+.typ-gruen { --typ: #2E7D4F; }
+.typpunkt[class*="typ-"] { background: var(--typ); }
+.avatar[class*="typ-"] { background: var(--typ); }
+.avatar.typ-gelb { color: var(--navy); }
+.zufall {
+  font: inherit; text-align: left; cursor: pointer; color: var(--papier); background: var(--navy);
+  border: 0; border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 6px;
+}
+.zufall strong { font-family: "Space Grotesk", sans-serif; font-size: 22px; }
+.zufall strong::after { content: " →"; color: var(--akzent); }
+.zufall span { color: #DCE2E8; }
+.typ-karte h2 { display: flex; align-items: center; gap: 10px; }
+
 /* Gespräch */
 .gegenueber { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--navy); color: var(--papier); display: flex; align-items: center; justify-content: center; font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 18px; flex: none; }

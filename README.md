@@ -3,7 +3,7 @@
 KI-Trainingspartner für Haustürgespräche im Energievertrieb (Photovoltaik, Speicher, Wärmepumpe).
 Verkäufer üben per Sprache oder Text gegen realistische Kunden-Personas und bekommen danach eine Auswertung.
 
-**Stand:** Pilot mit drei Personas (Herr Huber, Frau Bauer, Herr Schulz), Zugang per gemeinsamem Code.
+**Stand:** Pilot mit 15 Personas: vier Kundentypen (Rot, Blau, Gelb, Grün) mit je drei Varianten plus drei Einwand-Klassiker. Zufallsmodus zum Typ-Erkennen. Zugang per gemeinsamem Code.
 
 ## So kommt die App online (einmalig, ca. 15 Minuten)
 
@@ -40,7 +40,8 @@ Jede Änderung, die im GitHub-Projekt landet, geht danach automatisch online.
 ## Technik
 - `public/` – Web-App (HTML, CSS, JavaScript ohne Frameworks)
 - `functions/api/` – Server-Funktionen auf Cloudflare Pages: `personas`, `chat`, `evaluate`
-- `lib/personas.js` – Kunden-Personas, Schwierigkeitsstufen und Bewertungsraster
+- `lib/personas.js` – Einwand-Klassiker, Schwierigkeitsstufen und Bewertungsraster
+- `lib/kundentypen.js` – die vier Kundentypen Rot, Blau, Gelb, Grün mit je drei Varianten
 - `lib/api.js` – Zugangscode, Prüfungen, Aufruf der Claude-API
 - Optionale Variablen: `CHAT_MODEL`, `EVAL_MODEL`
 
