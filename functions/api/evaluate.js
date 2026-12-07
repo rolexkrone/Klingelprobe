@@ -19,7 +19,7 @@ export async function onRequestPost({ request, env }) {
   const persona = PERSONAS[eingabe.persona];
   if (!persona) return fehler("Unbekannter Kunden-Typ.");
 
-  const problem = verlaufPruefen(eingabe.verlauf);
+  const problem = verlaufPruefen(eingabe.verlauf, GRENZEN.maxNachrichtenAuswertung);
   if (problem) return fehler(problem);
   if (!eingabe.verlauf.some((n) => n.rolle === "verkaeufer")) {
     return fehler("Es gibt noch nichts auszuwerten – sag zuerst etwas.");

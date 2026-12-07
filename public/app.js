@@ -347,6 +347,13 @@ async function senden() {
     $("text").value = text;
     warten(false);
     if (fehler.status === 401) { loeschen("kp-code"); zeige("s-zugang"); zeigeFehler("zugang-fehler", fehler.message); return; }
+    if (/zu lang\. Bitte beenden/.test(fehler.message)) {
+      // Gespräch hat die Höchstlänge erreicht: direkt auswerten statt hängen zu bleiben.
+      $("text").value = "";
+      systemZeile("Das Gespräch ist sehr lang geworden – Zeit für die Auswertung.");
+      auswerten();
+      return;
+    }
     zeigeFehler("g-fehler", fehler.message + " Deine Nachricht steht wieder im Feld.");
   }
 }

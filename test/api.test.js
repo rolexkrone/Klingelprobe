@@ -159,3 +159,16 @@ test("Kundentypen: Verhalten im Gespräch und eigene Phase in der Auswertung", a
   }
   assert.doesNotMatch(systemPromptAuswertung(alle.huber), /Auf den Typ eingestellt/);
 });
+
+test("lange Gespräche: Gespräch endet bei 80 Nachrichten, Auswertung nimmt sie trotzdem", async () => {
+  const lang = [];
+  for (let i = 0; i < 81; i++) lang.push({ rolle: i % 2 === 0 ? "kunde" : "verkaeufer", text: "Satz " + i });
+  lang.push({ rolle: "verkaeufer", text: "Letzter Satz" });
+  let r = await chat({ request: anfrage({ persona: "huber", verlauf: lang }), env });
+  assert.equal(r.status, 400);
+  assert.match((await r.json()).fehler, /zu lang\. Bitte beenden/);
+  werkzeugAntwort = { punkte: 50, ergebnis: "offen", phasen: [], gut: "x", verlorenAn: "", besser: [] };
+  r = await evaluate({ request: anfrage({ persona: "huber", verlauf: lang.slice(0, 81) }), env });
+  assert.equal(r.status, 200);
+  werkzeugAntwort = null;
+});
